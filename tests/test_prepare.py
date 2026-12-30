@@ -2,7 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ext_weather.prepare import calendar_day, daily_max, extreme_thresholds, validate
+from ext_weather.prepare import (
+    add_heatwaves,
+    calendar_day,
+    daily_max,
+    extreme_thresholds,
+    validate,
+)
 
 
 def test_day_with_a_missing_hour_is_not_used():
@@ -43,3 +49,46 @@ def test_validate_rejects_duplicates_and_impossible_values():
         validate(pd.concat([valid_table()] * 2))
     with pytest.raises(ValueError, match="plausible"):
         validate(valid_table().assign(actual_max=80.0))
+
+
+def city_table(start, extreme):
+    dates = pd.date_range(start, periods=len(extreme))
+    position = np.arange(len(extreme), dtype=float)
+    return pd.DataFrame({
+        "forecast_max_day1": 10 + position, "forecast_max_day2": 20 + position,
+        "forecast_max_day3": 30 + position, "extreme_threshold": 30 + position / 10,
+        "is_extreme": extreme}, index=dates)
+
+
+def test_heatwave_needs_three_extreme_days_in_a_row():
+    result = add_heatwaves(city_table("2025-07-01", [1, 1, 0, 1, 1, 1, 1, 0]))
+    assert list(result["in_heatwave"]) == [0, 0, 0, 1, 1, 1, 1, 0]
+    assert list(result["heatwave_next3"][:6]) == [0, 0, 0, 1, 1, 0]
+    assert result["heatwave_next3"][6:].isna().all()
+
+
+def test_heatwave_is_not_joined_across_a_missing_day():
+    table = city_table("2025-07-01", [1, 1, 1, 1, 0]).drop(pd.Timestamp("2025-07-03"))
+    result = add_heatwaves(table)
+    assert result["in_heatwave"].sum() == 0
+    assert pd.isna(result["heatwave_next3"].iloc[0])
+
+
+def test_warm_winter_spell_is_not_a_heatwave():
+    result = add_heatwaves(city_table("2025-01-10", [1, 1, 1, 1, 1]))
+    assert result["in_heatwave"].sum() == 0
+    assert result["heatwave_next3"].iloc[0] == 0
+
+
+def test_training_label_does_not_use_test_days():
+    result = add_heatwaves(city_table("2025-12-28", [0] * 8))
+    assert list(result["heatwave_next3"].isna()) == [
+        False, False, True, True, False, False, True, True]
+
+
+def test_outlook_holds_forecasts_made_at_the_same_time():
+    row = add_heatwaves(city_table("2025-07-01", [0] * 5)).iloc[0]
+    assert row["forecast_max_day1"] == 10
+    assert row["outlook_max_plus1"] == 21  # day-2 forecast for the following day
+    assert row["outlook_max_plus2"] == 32  # day-3 forecast for the day after that
+    assert row["outlook_threshold_plus2"] == 30.2

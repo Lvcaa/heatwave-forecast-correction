@@ -10,6 +10,8 @@ OUTPUT = ROOT / "data" / "processed" / "daily_max_temperature.csv"
 WINDOW_DAYS = 7
 QUANTILE = 0.95
 TEST_START = "2026-01-01"
+HEATWAVE_DAYS = 3
+SUMMER_MONTHS = (6, 7, 8)
 
 
 def daily_max(hourly):
@@ -51,6 +53,36 @@ def extreme_thresholds(climate):
     return pd.Series(thresholds)
 
 
+def add_heatwaves(table):
+    """Add the 3-day outlook and heatwave labels to one city's table, indexed by date.
+
+    The outlook columns are the forecasts for the next two days made at the same
+    time as forecast_max_day1, so each row holds only what was known together.
+    """
+    table = table.copy()
+    days = table.reindex(pd.date_range(table.index.min(), table.index.max()))
+    for step in range(1, HEATWAVE_DAYS):
+        ahead = days.shift(-step)
+        table[f"outlook_max_plus{step}"] = ahead[f"forecast_max_day{step + 1}"]
+        table[f"outlook_threshold_plus{step}"] = ahead["extreme_threshold"]
+
+    extreme = days["is_extreme"]
+    summer = days.index.month.isin(SUMMER_MONTHS)
+    spell = extreme.ne(extreme.shift()).cumsum()
+    length = extreme.groupby(spell).transform("size")
+    in_heatwave = (extreme == 1) & (length >= HEATWAVE_DAYS) & summer
+    table["in_heatwave"] = in_heatwave.astype(int)
+
+    window = pd.concat([extreme.shift(-step) for step in range(HEATWAVE_DAYS)], axis=1)
+    upcoming = (window.eq(1).all(axis=1) & summer).astype("Int64")
+    # Unknown if any day is missing, or if a training label would need test days.
+    is_test = days.index >= pd.Timestamp(TEST_START)
+    last_is_test = days.index + pd.Timedelta(days=HEATWAVE_DAYS - 1) >= pd.Timestamp(TEST_START)
+    known = window.notna().all(axis=1) & (is_test == last_is_test)
+    table["heatwave_next3"] = upcoming.where(known)
+    return table
+
+
 def prepare_city(row):
     forecast, _ = read_raw("forecast", row.city, "hourly")
     observed, elevation = read_raw("observed", row.city, "hourly")
@@ -64,6 +96,7 @@ def prepare_city(row):
     thresholds = extreme_thresholds(climate["temperature_2m_max"].dropna())
     table["extreme_threshold"] = thresholds.loc[day].to_numpy()
     table["is_extreme"] = (table["actual_max"] > table["extreme_threshold"]).astype(int)
+    table = add_heatwaves(table)
     table["day_sin"] = np.sin(2 * np.pi * day / 366)
     table["day_cos"] = np.cos(2 * np.pi * day / 366)
     table.insert(0, "city", row.city)
@@ -76,11 +109,14 @@ def prepare_city(row):
 def validate(table):
     if table.duplicated(["city", "date"]).any():
         raise ValueError("Duplicate city/date rows")
-    required = table.drop(columns=[f"forecast_max_day{lead}" for lead in LEAD_DAYS[1:]])
+    may_be_blank = [column for column in table.columns
+                    if column.startswith("outlook_") or column == "heatwave_next3"
+                    or column in {f"forecast_max_day{lead}" for lead in LEAD_DAYS[1:]}]
+    required = table.drop(columns=may_be_blank)
     if required.isna().any().any():
         raise ValueError("Missing values in required columns")
     temperatures = table[["actual_max", "extreme_threshold",
-                          *(f"forecast_max_day{lead}" for lead in LEAD_DAYS)]]
+                          *(c for c in table if c.startswith(("forecast_max_", "outlook_")))]]
     if ((temperatures < -50) | (temperatures > 55)).any().any():
         raise ValueError("Temperature outside the plausible range (-50 to 55 C)")
 
