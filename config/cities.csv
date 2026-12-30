@@ -1,0 +1,11 @@
+city,latitude,longitude,timezone
+Rome,41.90,12.50,Etc/GMT-1
+Milan,45.46,9.19,Etc/GMT-1
+Naples,40.85,14.27,Etc/GMT-1
+Madrid,40.42,-3.70,Etc/GMT-1
+Seville,37.39,-5.98,Etc/GMT-1
+Paris,48.86,2.35,Etc/GMT-1
+Berlin,52.52,13.41,Etc/GMT-1
+Vienna,48.21,16.37,Etc/GMT-1
+Athens,37.98,23.73,Etc/GMT-2
+Warsaw,52.23,21.01,Etc/GMT-1
