@@ -1,0 +1,86 @@
+{
+  "actual_temperatures": "weather stations",
+  "scored_on": "summer 2025, month by month",
+  "params": {
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "min_child_weight": 50.0,
+    "subsample": 0.8,
+    "colsample_bytree": 1.0,
+    "reg_lambda": 5.0
+  },
+  "rounds": 465,
+  "forecast_recall": 0.45185185185185184,
+  "metrics": {
+    "published forecast": {
+      "rmse": 1.8180932217471586,
+      "bias": -0.7158119658119659,
+      "rmse_when_forecast_is_extreme": 1.4641815019616822,
+      "bias_when_forecast_is_extreme": 0.2340871021775542,
+      "pr_auc": 0.5076587777045015,
+      "precision_at_forecast_recall": 0.6039603960396039,
+      "brier": 0.022834106353249145
+    },
+    "linear regression": {
+      "rmse": 1.4513819775886807,
+      "bias": 0.03027889082503591,
+      "rmse_when_forecast_is_extreme": 1.3455934755912535,
+      "bias_when_forecast_is_extreme": 0.18660185461544435,
+      "pr_auc": 0.6059787851265878,
+      "precision_at_forecast_recall": 0.7045454545454546,
+      "brier": 0.020077494164901132
+    },
+    "xgboost": {
+      "rmse": 1.4076012043359154,
+      "bias": 0.04441227531765357,
+      "rmse_when_forecast_is_extreme": 1.3152931919591542,
+      "bias_when_forecast_is_extreme": -0.003805103882799609,
+      "pr_auc": 0.6128958966029296,
+      "precision_at_forecast_recall": 0.6966292134831461,
+      "brier": 0.02001298566798765
+    }
+  },
+  "warnings": {
+    "published forecast": {
+      "warnings": 101,
+      "correct": 61,
+      "heatwave_rows": 135
+    },
+    "linear regression": {
+      "warnings": 139,
+      "correct": 78,
+      "heatwave_rows": 135
+    },
+    "xgboost": {
+      "warnings": 129,
+      "correct": 78,
+      "heatwave_rows": 135
+    }
+  },
+  "yes_no_classifier": {
+    "pr_auc": 0.4606576058627716,
+    "precision_at_forecast_recall": 0.5391304347826087
+  },
+  "ranges_95": {
+    "xgboost vs published forecast": {
+      "rmse_change": [
+        -0.4553234150712167,
+        -0.36908886008468317
+      ],
+      "pr_auc_change": [
+        0.0504204235596031,
+        0.13628260444073054
+      ]
+    },
+    "xgboost vs linear regression": {
+      "rmse_change": [
+        -0.05929220814866243,
+        -0.02768164766895927
+      ],
+      "pr_auc_change": [
+        -0.052491070418582066,
+        0.07252492561230997
+      ]
+    }
+  }
+}
