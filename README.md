@@ -1,7 +1,7 @@
-# Extreme weather forecasting
+# Heatwave forecast correction
 
-Data preparation for predicting next-day maximum temperature, and the chance of
-extreme heat, by correcting a published weather forecast.
+Predicts heatwaves up to three days ahead in European and Mediterranean cities, by
+correcting the maximum temperatures in a published weather forecast.
 
 ## Usage
 

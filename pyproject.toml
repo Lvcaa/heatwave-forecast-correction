@@ -1,7 +1,7 @@
 [project]
-name = "ext-weather"
+name = "heatwave-forecast-correction"
 version = "0.1.0"
-description = "Next-day maximum temperature and extreme-heat forecasting"
+description = "Heatwave prediction by correcting published temperature forecasts"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
